@@ -1,0 +1,1117 @@
+
+openapi: 3.0.3
+info:
+  title: Job Tracker API
+  version: 1.0.0
+  description: API for tracking companies, job applications, notes, and tasks.
+servers:
+  - url: http://localhost:5000
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Companies
+  - name: Applications
+  - name: Notes
+  - name: Tasks
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ObjectId:
+      type: string
+      description: MongoDB ObjectId
+      example: 64b7a2f1d9f1b2c3d4e5f678
+
+    ISODateTime:
+      type: string
+      format: date-time
+      example: 2026-03-01T10:15:30.000Z
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Something went wrong
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        details:
+          type: array
+          items:
+            type: string
+          example:
+            - "email is required"
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+        uptime:
+          type: number
+          example: 12345.67
+        timestamp:
+          $ref: '#/components/schemas/ISODateTime'
+
+    User:
+      type: object
+      required: [_id, name, email, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+          example: Tunde Yinusa
+        email:
+          type: string
+          format: email
+          example: tunde@example.com
+        createdAt:
+          $ref: '#/components/schemas/ISODateTime'
+        updatedAt:
+          $ref: '#/components/schemas/ISODateTime'
+
+    Company:
+      type: object
+      required: [_id, userId, name, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        userId:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+          example: Acme Inc
+        website:
+          type: string
+          nullable: true
+          example: https://acme.com
+        location:
+          type: string
+          nullable: true
+          example: Lagos, NG
+        industry:
+          type: string
+          nullable: true
+          example: FinTech
+        createdAt:
+          $ref: '#/components/schemas/ISODateTime'
+        updatedAt:
+          $ref: '#/components/schemas/ISODateTime'
+
+    ApplicationStatus:
+      type: string
+      description: Application status
+      enum: [saved, applied, screening, interview, offer, rejected, withdrawn]
+      example: applied
+
+    Application:
+      type: object
+      required: [_id, userId, companyId, title, status, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        userId:
+          $ref: '#/components/schemas/ObjectId'
+        companyId:
+          $ref: '#/components/schemas/ObjectId'
+        title:
+          type: string
+          example: Frontend Developer
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        source:
+          type: string
+          nullable: true
+          example: LinkedIn
+        link:
+          type: string
+          nullable: true
+          example: https://example.com/jobs/123
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["remote", "react"]
+        notesCount:
+          type: integer
+          nullable: true
+          description: Optional derived value if your API returns it.
+          example: 3
+        tasksCount:
+          type: integer
+          nullable: true
+          description: Optional derived value if your API returns it.
+          example: 2
+        appliedAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        followUpAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        salaryRange:
+          type: object
+          nullable: true
+          properties:
+            min:
+              type: number
+              nullable: true
+              example: 1000
+            max:
+              type: number
+              nullable: true
+              example: 2000
+            currency:
+              type: string
+              nullable: true
+              example: USD
+        createdAt:
+          $ref: '#/components/schemas/ISODateTime'
+        updatedAt:
+          $ref: '#/components/schemas/ISODateTime'
+
+    Note:
+      type: object
+      required: [_id, userId, applicationId, content, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        userId:
+          $ref: '#/components/schemas/ObjectId'
+        applicationId:
+          $ref: '#/components/schemas/ObjectId'
+        content:
+          type: string
+          example: Recruiter called and scheduled screening for Tuesday.
+        createdAt:
+          $ref: '#/components/schemas/ISODateTime'
+        updatedAt:
+          $ref: '#/components/schemas/ISODateTime'
+
+    Task:
+      type: object
+      required: [_id, userId, applicationId, title, done, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ObjectId'
+        userId:
+          $ref: '#/components/schemas/ObjectId'
+        applicationId:
+          $ref: '#/components/schemas/ObjectId'
+        title:
+          type: string
+          example: Send follow-up email
+        description:
+          type: string
+          nullable: true
+          example: Follow up after screening call.
+        done:
+          type: boolean
+          example: false
+        dueAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        createdAt:
+          $ref: '#/components/schemas/ISODateTime'
+        updatedAt:
+          $ref: '#/components/schemas/ISODateTime'
+
+    AuthRegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          example: Tunde Yinusa
+        email:
+          type: string
+          format: email
+          example: tunde@example.com
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: strongPassword123
+
+    AuthLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: tunde@example.com
+        password:
+          type: string
+          format: password
+          example: strongPassword123
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: JWT access token
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user:
+          $ref: '#/components/schemas/User'
+
+    CompanyCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: Acme Inc
+        website:
+          type: string
+          nullable: true
+          example: https://acme.com
+        location:
+          type: string
+          nullable: true
+          example: Lagos, NG
+        industry:
+          type: string
+          nullable: true
+          example: FinTech
+
+    ApplicationCreateRequest:
+      type: object
+      required: [companyId, title, status]
+      properties:
+        companyId:
+          $ref: '#/components/schemas/ObjectId'
+        title:
+          type: string
+          example: Backend Developer
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        source:
+          type: string
+          nullable: true
+          example: Referral
+        link:
+          type: string
+          nullable: true
+          example: https://example.com/jobs/456
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["nodejs", "mongodb"]
+        appliedAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        followUpAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        salaryRange:
+          type: object
+          nullable: true
+          properties:
+            min:
+              type: number
+              nullable: true
+            max:
+              type: number
+              nullable: true
+            currency:
+              type: string
+              nullable: true
+
+    ApplicationUpdateRequest:
+      type: object
+      description: Partial update for an application.
+      properties:
+        companyId:
+          $ref: '#/components/schemas/ObjectId'
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        source:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        appliedAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        followUpAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+        salaryRange:
+          type: object
+          nullable: true
+          properties:
+            min:
+              type: number
+              nullable: true
+            max:
+              type: number
+              nullable: true
+            currency:
+              type: string
+              nullable: true
+
+    NoteCreateRequest:
+      type: object
+      required: [applicationId, content]
+      properties:
+        applicationId:
+          $ref: '#/components/schemas/ObjectId'
+        content:
+          type: string
+          example: Prepare for interview: revise system design basics.
+
+    NoteUpdateRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          example: Interview moved to Wednesday 2pm.
+
+    TaskCreateRequest:
+      type: object
+      required: [applicationId, title]
+      properties:
+        applicationId:
+          $ref: '#/components/schemas/ObjectId'
+        title:
+          type: string
+          example: Book interview slot
+        description:
+          type: string
+          nullable: true
+          example: Choose a time that works for EST.
+        done:
+          type: boolean
+          default: false
+          example: false
+        dueAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+
+    TaskUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        done:
+          type: boolean
+        dueAt:
+          $ref: '#/components/schemas/ISODateTime'
+          nullable: true
+
+    PaginatedMeta:
+      type: object
+      required: [page, limit, total, pages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          example: 10
+        total:
+          type: integer
+          example: 57
+        pages:
+          type: integer
+          example: 6
+
+    PaginatedCompanies:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Company'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+          nullable: true
+
+    PaginatedApplications:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+          nullable: true
+
+    PaginatedNotes:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+          nullable: true
+
+    PaginatedTasks:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+          nullable: true
+
+    ApplicationsStats:
+      type: object
+      required: [total, byStatus]
+      properties:
+        total:
+          type: integer
+          example: 12
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            saved: 2
+            applied: 3
+            screening: 2
+            interview: 3
+            offer: 1
+            rejected: 1
+            withdrawn: 0
+
+  responses:
+    BadRequest:
+      description: Bad request / validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validation:
+              value:
+                message: Validation error
+                code: VALIDATION_ERROR
+                details:
+                  - "email is required"
+
+    Unauthorized:
+      description: Missing/invalid authentication
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unauthorized:
+              value:
+                message: Unauthorized
+                code: UNAUTHORIZED
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value:
+                message: Not found
+                code: NOT_FOUND
+
+    Conflict:
+      description: Conflict (e.g., duplicate resource)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            conflict:
+              value:
+                message: Conflict
+                code: CONFLICT
+
+  parameters:
+    IdPathParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ObjectId'
+      description: Resource id
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Page number (1-based)
+
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+      description: Page size
+
+    SortParam:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        example: -createdAt
+      description: Sort expression (e.g., createdAt, -createdAt)
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and receive JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /companies:
+    get:
+      tags: [Companies]
+      summary: List companies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Companies list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Company'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Companies]
+      summary: Create a company
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyCreateRequest'
+      responses:
+        '201':
+          description: Company created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /companies/{id}:
+    delete:
+      tags: [Companies]
+      summary: Delete a company
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Company deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /applications:
+    get:
+      tags: [Applications]
+      summary: List applications
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ApplicationStatus'
+        - name: companyId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by tag (single tag)
+        - name: followUpFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Follow-up date from (inclusive)
+        - name: followUpTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Follow-up date to (inclusive)
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Free-text search (e.g., title/company)
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/SortParam'
+      responses:
+        '200':
+          description: Applications list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Applications]
+      summary: Create an application
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationCreateRequest'
+      responses:
+        '201':
+          description: Application created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /applications/stats:
+    get:
+      tags: [Applications]
+      summary: Get application statistics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationsStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /applications/{id}:
+    get:
+      tags: [Applications]
+      summary: Get an application by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Application found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Applications]
+      summary: Update an application
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationUpdateRequest'
+      responses:
+        '200':
+          description: Application updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Applications]
+      summary: Delete an application
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Application deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notes:
+    get:
+      tags: [Notes]
+      summary: List notes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: applicationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/SortParam'
+      responses:
+        '200':
+          description: Notes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Note'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Notes]
+      summary: Create a note
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteCreateRequest'
+      responses:
+        '201':
+          description: Note created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notes/{id}:
+    patch:
+      tags: [Notes]
+      summary: Update a note
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteUpdateRequest'
+      responses:
+        '200':
+          description: Note updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Notes]
+      summary: Delete a note
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Note deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks:
+    get:
+      tags: [Tasks]
+      summary: List tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: applicationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+        - name: done
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Filter by completion status
+        - name: dueFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Due date from (inclusive)
+        - name: dueTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Due date to (inclusive)
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/SortParam'
+      responses:
+        '200':
+          description: Tasks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Tasks]
+      summary: Create a task
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/upcoming:
+    get:
+      tags: [Tasks]
+      summary: Get upcoming tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 7
+          description: Number of days ahead to include
+      responses:
+        '200':
+          description: Upcoming tasks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /tasks/{id}:
+    patch:
+      tags: [Tasks]
+      summary: Update a task
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdateRequest'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Tasks]
+      summary: Delete a task
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Task deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'

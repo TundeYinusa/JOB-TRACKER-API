@@ -1,0 +1,574 @@
+
+{
+  "info": {
+    "_postman_id": "9f1b9b1d-1c7c-4a6d-9d1b-7f3b1b1d9a10",
+    "name": "Job Tracker API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-attach Authorization header if {{token}} exists",
+          "const token = pm.collectionVariables.get('token') || '';",
+          "if (token && token.trim().length > 0) {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${token}` });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tunde Yinusa\",\n  \"email\": \"tunde@example.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "POST Login (Save Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Save JWT token from common response shapes to {{token}}",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { json = {}; }",
+                  "",
+                  "const token =",
+                  "  json?.token ||",
+                  "  json?.accessToken ||",
+                  "  json?.data?.token ||",
+                  "  json?.data?.accessToken ||",
+                  "  json?.user?.token ||",
+                  "  json?.user?.accessToken ||",
+                  "  '';",
+                  "",
+                  "if (token) {",
+                  "  pm.collectionVariables.set('token', token);",
+                  "  console.log('Token saved to collection variables');",
+                  "} else {",
+                  "  console.warn('No token found in response. Update the test script to match your API response.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tunde@example.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies",
+      "item": [
+        {
+          "name": "GET Companies (Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": ["{{baseUrl}}"],
+              "path": ["companies"]
+            }
+          }
+        },
+        {
+          "name": "POST Company (Auth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Inc.\",\n  \"website\": \"https://acme.example\",\n  \"industry\": \"Software\",\n  \"location\": \"Remote\",\n  \"notes\": \"Hiring for frontend roles\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": ["{{baseUrl}}"],
+              "path": ["companies"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Company by ID (Auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/companies/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["companies", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_COMPANY_ID"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {
+          "name": "GET Applications (Auth) - optional query params",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications?status=&companyId=&search=&sort=&page=&limit=",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "Optional (e.g., applied, interviewing, offer, rejected)"
+                },
+                {
+                  "key": "companyId",
+                  "value": "",
+                  "description": "Optional MongoDB ObjectId of company"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Optional search keyword (title/company)"
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "description": "Optional (e.g., newest, oldest, company, status)"
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Optional pagination page"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Optional pagination limit"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Applications Stats (Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications", "stats"]
+            }
+          }
+        },
+        {
+          "name": "POST Application (Auth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"REPLACE_WITH_COMPANY_ID\",\n  \"jobTitle\": \"Junior Full-Stack Developer\",\n  \"jobUrl\": \"https://example.com/jobs/123\",\n  \"location\": \"Remote\",\n  \"source\": \"LinkedIn\",\n  \"status\": \"applied\",\n  \"salaryRange\": {\n    \"min\": 800,\n    \"max\": 1200,\n    \"currency\": \"USD\"\n  },\n  \"appliedAt\": \"2026-03-01T00:00:00.000Z\",\n  \"nextFollowUpAt\": \"2026-03-08T00:00:00.000Z\",\n  \"priority\": \"medium\",\n  \"tags\": [\"remote\", \"node\", \"express\"],\n  \"notes\": \"Submitted application via company website\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications"]
+            }
+          }
+        },
+        {
+          "name": "GET Application by ID (Auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_APPLICATION_ID"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH Application by ID (Auth)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interviewing\",\n  \"nextFollowUpAt\": \"2026-03-10T00:00:00.000Z\",\n  \"priority\": \"high\",\n  \"tags\": [\"interview\", \"backend\"],\n  \"notes\": \"Recruiter reached out; screening scheduled\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_APPLICATION_ID"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE Application by ID (Auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_APPLICATION_ID"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "GET Notes (Auth) - optional applicationId, page, limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notes?applicationId=&page=&limit=",
+              "host": ["{{baseUrl}}"],
+              "path": ["notes"],
+              "query": [
+                {
+                  "key": "applicationId",
+                  "value": "",
+                  "description": "Optional: filter notes by applicationId"
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Optional pagination page"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Optional pagination limit"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Note (Auth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"REPLACE_WITH_APPLICATION_ID\",\n  \"content\": \"Reached out to recruiter and requested next steps.\",\n  \"type\": \"general\",\n  \"pinned\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notes",
+              "host": ["{{baseUrl}}"],
+              "path": ["notes"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Note by ID (Auth)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated note: recruiter replied, screening set for Tuesday.\",\n  \"pinned\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/notes/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["notes", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_NOTE_ID"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE Note by ID (Auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notes/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["notes", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_NOTE_ID"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "GET Tasks (Auth) - optional filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tasks?status=&applicationId=&dueFrom=&dueTo=&priority=&page=&limit=&sort=",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "Optional (e.g., open, done)"
+                },
+                {
+                  "key": "applicationId",
+                  "value": "",
+                  "description": "Optional filter by applicationId"
+                },
+                {
+                  "key": "dueFrom",
+                  "value": "",
+                  "description": "Optional ISO date lower bound"
+                },
+                {
+                  "key": "dueTo",
+                  "value": "",
+                  "description": "Optional ISO date upper bound"
+                },
+                {
+                  "key": "priority",
+                  "value": "",
+                  "description": "Optional (low, medium, high)"
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Optional pagination page"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Optional pagination limit"
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "description": "Optional sort (e.g., dueSoon, newest)"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Upcoming Tasks (Auth) - days=7",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/upcoming?days=7",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks", "upcoming"],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Task (Auth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"REPLACE_WITH_APPLICATION_ID\",\n  \"title\": \"Follow up with recruiter\",\n  \"description\": \"Send a short follow-up email asking about timeline.\",\n  \"dueDate\": \"2026-03-08T09:00:00.000Z\",\n  \"priority\": \"high\",\n  \"status\": \"open\",\n  \"reminder\": {\n    \"enabled\": true,\n    \"minutesBefore\": 60\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tasks",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Task by ID (Auth)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"done\",\n  \"priority\": \"medium\",\n  \"dueDate\": \"2026-03-09T09:00:00.000Z\",\n  \"title\": \"Follow up with recruiter (sent)\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_TASK_ID"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE Task by ID (Auth)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "REPLACE_WITH_TASK_ID"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
